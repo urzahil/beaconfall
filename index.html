@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Beaconfall</title>
-<meta name="claude:search" content="Beaconfall is an original single-player feudal strategy game. The player picks a captain, conquers a ring-shaped isle land by land, and fights battles, sieges, keep raids and jousting tilts to light six beacons. Flat cut-paper art in sea teal, coral and bone. Genre: medieval conquest, turn-based strategy with action mini-games.">
+<meta name="claude:search" content="Beaconfall is an original single-player feudal strategy game. The player picks a captain, conquers a ring-shaped isle land by land, and fights battles, sieges, keep raids and jousting tilts to light six beacons, with three difficulty levels and three map sizes. Flat cut-paper art in sea teal, coral and bone. Genre: medieval conquest, turn-based strategy with action mini-games.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -33,6 +33,13 @@ button:disabled{opacity:.45;cursor:default}
 .stat{display:grid;grid-template-columns:72px 1fr;align-items:center;font-size:14px;gap:6px}
 .stat i{height:7px;border-radius:4px;background:#17211f26;overflow:hidden}.stat i::after{content:"";display:block;height:100%;width:calc(var(--v)*20%);background:#b6472f}
 
+.stat b{color:#b6472f}
+#setup{display:flex;flex-wrap:wrap;gap:12px 32px;margin-bottom:20px}
+#setup fieldset{border:0;margin:0;padding:0}#setup legend{padding:0 0 6px;font-weight:700}
+#setup label{position:relative;cursor:pointer}#setup input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#setup span{display:block;min-height:44px;padding:7px 15px;border-radius:5px;background:#2a6f6a;font-weight:700;line-height:1.15}#setup small{display:block;font-weight:400;font-size:14px}
+#setup input:checked+span{background:var(--gold);color:var(--ink)}#setup input:focus-visible+span{outline:3px solid #fff;outline-offset:2px}
+
 header{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;padding:8px 16px;background:var(--deep)}
 header h2{font-size:30px;margin-right:auto}header b{font-size:20px;color:var(--gold)}
 #play{display:grid;grid-template-columns:minmax(0,1fr)}
@@ -49,7 +56,7 @@ aside h3{font-size:28px;margin-bottom:4px}aside .row{margin-top:10px}
 #rolls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px;margin-top:6px;font-size:15px}
 #rolls span::before{content:"";display:inline-block;width:13px;height:13px;border-radius:2px;background:var(--c);margin-right:7px;vertical-align:-1px}
 #rolls .out{opacity:.5;text-decoration:line-through}
-@media(max-width:600px){#map text{font-size:23px}}
+@media(max-width:600px){#map text{font-size:23px}#map.large text{font-size:18px}}
 @media(min-width:980px){#game{height:100vh;display:flex;flex-direction:column}#play{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) 370px}#map{height:100%}aside{overflow:auto}}
 
 #scene{position:fixed;inset:0;background:var(--ink);z-index:5;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;overflow:auto}
@@ -57,10 +64,11 @@ aside h3{font-size:28px;margin-bottom:4px}aside .row{margin-top:10px}
 #scene h2{font-size:30px}#shint{font-size:16px}
 #cv{display:block;height:auto;aspect-ratio:2;outline:none;border-radius:4px;touch-action:none}
 #scap{min-height:3em;font-weight:700;font-size:17px}
-#pads button{user-select:none;-webkit-user-select:none;touch-action:none}#pads button:last-child{background:#33413e;color:var(--bone);margin-left:auto}
+#pads button{user-select:none;-webkit-user-select:none;touch-action:none}#pads small{display:block;font-weight:400;font-size:14px}#pads button:last-child{background:#33413e;color:var(--bone);margin-left:auto}
 dialog{width:min(560px,calc(100vw - 32px));border:0;border-radius:8px;padding:22px;background:var(--bone);color:var(--ink);box-shadow:0 18px 0 #0004}
 dialog::backdrop{background:#0b1f1ecc}
 dialog h2{font-size:34px;margin-bottom:8px}dialog p{margin-bottom:10px}
+dialog table{border-collapse:collapse;width:100%;margin:4px 0 12px}dialog td,dialog th{text-align:left;padding:5px 8px 5px 0;border-bottom:1px solid #17211f33;vertical-align:top}
 dialog .opts{display:grid;gap:8px;margin-top:14px}dialog button{background:#1b625d;color:var(--bone);text-align:left}dialog button:hover:not(:disabled){background:#257a73}
 dialog button.go{background:#b6472f}dialog button.go:hover:not(:disabled){background:#cc5a40}
 dialog label{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;min-height:44px}
@@ -74,6 +82,7 @@ input[type=range]{width:100%;accent-color:#b6472f;height:32px}
     <h1>Beaconfall</h1>
     <p>The High Steward is dead and the isle of Skerrane has gone dark. Six houses each hold one beacon. Light all six in your colours and the isle is yours.</p>
     <div class="row" id="resume" style="margin-bottom:16px" hidden><button class="go" id="cont">Continue your war</button></div>
+    <div id="setup"></div>
     <div id="heroes"></div>
   </div>
 </main>
@@ -86,7 +95,7 @@ input[type=range]{width:100%;accent-color:#b6472f;height:32px}
       <section id="land" aria-live="polite"></section>
       <section id="hostbox"></section>
       <section><h3>Chronicle</h3><ul id="log" aria-live="polite"></ul></section>
-      <section><h3>Lands held</h3><div id="rolls"></div></section>
+      <section><h3>Lands held</h3><p id="terms"></p><div id="rolls"></div></section>
     </aside>
   </div>
 </div>
@@ -103,7 +112,7 @@ input[type=range]{width:100%;accent-color:#b6472f;height:32px}
 <script>
 {
 const KEY = 'beaconfall-save';
-let S, sel = null, busy = false;
+let S, sel = null, busy = false, coast = '';
 const me = () => S.houses[0], crew = o => `${o.m} foot, ${o.r} horse${o.e ? `, ${o.e} ${o.e > 1 ? 'engines' : 'engine'}` : ''}`;
 const colour = o => o < 0 ? '#d9c8a2' : HOUSES[o].color;
 const lordOf = o => o === 0 ? HEROES[S.hero].name : HOUSES[o].lord;
@@ -129,7 +138,10 @@ ${h.cut === 1 ? `<path fill="${h.hair}" d="M20 40q0-26 23-26t22 26l3 32H17z"/>` 
 <path fill="${h.cloak}" d="M8 96q2-26 34-28 32 2 34 28z"/><path fill="${h.skin}" d="M35 58h15v14q-7 7-15 0z"/><path fill="${h.skin}" d="M28 36q0-16 14-16t15 16q0 27-15 27T28 36z"/><path fill="#0002" d="M44 20q13 1 13 16 0 27-15 27 8-20 2-43z"/>
 <path fill="${h.hair}" d="${h.cut === 2 ? 'M26 38q-1-22 17-22t16 20q-6-9-16-9t-17 11zM28 42q3 11 14 9 11 2 15-9 1 25-15 25T28 42z' : h.cut === 4 ? 'M26 34q-2-20 17-20t16 20q-8-8-17-7t-16 7zM36 54h13l-6 6z' : 'M26 40q-2-25 17-25t16 23q-12-2-19-13-4 9-14 15z'}"/>
 <path fill="#17211f" d="M34 40h5v3h-5zM46 40h5v3h-5z"/><path stroke="#17211f99" stroke-width="2" fill="none" d="M38 53q4 2 9 0"/><path fill="#a9b4b2" d="M30 74l12 8 13-8 3 8-16 11-15-11z"/></svg>`;
-$('heroes').innerHTML = HEROES.map((h, i) => `<button data-i="${i}">${face(h)}<span><h3>${h.name}</h3><p>${h.tag}</p>${['command', 'lance', 'blade'].map(k => `<span class="stat" style="--v:${h[k]}">${k[0].toUpperCase() + k.slice(1)}<i role="img" aria-label="${h[k]} of 5"></i></span>`).join('')}</span></button>`).join('');
+$('heroes').innerHTML = HEROES.map((h, i) => `<button data-i="${i}">${face(h)}<span><h3>${h.name}</h3><p>${h.tag}</p>${['command', 'lance', 'blade'].map(k => `<span class="stat" style="--v:${h[k]}">${k[0].toUpperCase() + k.slice(1)}<i role="img" aria-label="${h[k]} of 5"></i></span>`).join('')}<span class="stat">Gold<b>${h.gold} to start</b></span></span></button>`).join('');
+const choice = (id, title, set, on, sub) => `<fieldset><legend>${title}</legend><div class="row">${Object.keys(set).map(k => `<label><input type="radio" name="${id}" id="${id}-${k}" value="${k}" ${k === on ? 'checked' : ''}><span>${set[k].name}<small>${sub(k)}</small></span></label>`).join('')}</div></fieldset>`;
+$('setup').innerHTML = choice('level', 'Rival lords', LEVELS, 'normal', k => ({ easy: 'Poorer and slower to attack', normal: 'The intended war', hard: 'Richer, sharper, sooner' })[k]) + choice('size', 'Isle', SIZES, 'medium', k => landsIn(k) + ' lands');
+const chosen = n => document.querySelector(`input[name=${n}]:checked`).value;
 function drawTitle() {
   const c = $('art'), w = c.width = c.clientWidth * Math.min(2, devicePixelRatio), h = c.height = c.clientHeight * Math.min(2, devicePixelRatio), x = c.getContext('2d'), u = h / 100;
   const fill = (col, pts) => { x.fillStyle = col; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.fill(); };
@@ -148,19 +160,23 @@ function drawTitle() {
   const bx = w * .33, by = 82 * u; fill('#17211f', [[bx - 13 * u, by], [bx + 14 * u, by], [bx + 9 * u, by + 5 * u], [bx - 9 * u, by + 5 * u]]); fill('#f6e7cb', [[bx, by - 21 * u], [bx + 12 * u, by - 3 * u], [bx, by - 2 * u]]); fill('#d8432b', [[bx - 1 * u, by - 20 * u], [bx - 9 * u, by - 3 * u], [bx - 1 * u, by - 2 * u]]);
   cliff('#1d4f4b', 97, 31, 2, w * .56, w * 1.22); tower(w * .78, 72 * u, u * 1.12, '#31423f', '#22312f', 1); cliff('#135450', 106, 17, 5, -w * .2, w * .5); cliff('#135450', 108, 20, 8, w * .4, w * 1.3);
 }
-$('heroes').onclick = e => { const b = e.target.closest('button'); if (!b) return; S = newGame(+b.dataset.i); begin(true); };
+$('heroes').onclick = e => { const b = e.target.closest('button'); if (!b) return; S = newGame(+b.dataset.i, chosen('level'), chosen('size')); begin(true); };
 $('cont').onclick = () => { S = load(); if (S) begin(false); };
 function begin(fresh) {
+  S.level ??= 'normal'; S.size ??= 'medium'; // wars saved before these choices existed
+  useMap(S.size); coast = MAP.map(c => c.path).join('');
   $('title').hidden = true; $('game').hidden = false; sel = me().seat; if (fresh) { save(); help(); } render(); scrollTo(0, 0);
 }
 function toTitle() { wipe(); $('game').hidden = true; $('title').hidden = false; $('resume').hidden = true; drawTitle(); }
 const help = () => ask('How to play', `<p>Take lands that border your own to raise your income. Spend gold on foot, horse and siege engines. Seize a house's keep and that house is broken.</p>
 <p>Each month you get one great deed: <b>march</b>, <b>raid</b> a keep for gold, or call a <b>tilt</b>. Recruiting, moving your host and building are free of time.</p>
 <p>A keep needs at least one engine to attack. Your host defends the land where it camps, so mind your own keep.</p>
+<h3>Tactics in battle</h3><p>Each round both sides pick a tactic. Win the match-up and you deal half as much damage again while they deal two fifths less. The same tactic on both sides is an even fight.</p>
+<table><tr><th>Tactic</th><th>Beats</th><th>Loses to</th></tr><tr><td>Charge</td><td>Turn the flank, engines</td><td>Hold the line</td></tr><tr><td>Hold the line</td><td>Charge</td><td>Turn the flank</td></tr><tr><td>Turn the flank</td><td>Hold the line</td><td>Charge</td></tr><tr><td>Loose engines</td><td>None</td><td>Charge</td></tr></table>
+<p>Loosing engines softens your troops' own blows but adds damage for every engine, so it suits a small host with several. One horse fights like five foot. Scouts call the enemy's plan right about four times in five.</p>
 <p>The Heron, who runs the marsh smugglers, will answer your call three times. Scenes work with keys, mouse or touch, and your captains can settle any of them for you.</p>`, [{ t: 'To war', go: 1 }]);
 
 // ---------- map and panel ----------
-const coast = MAP.map(c => c.path).join('');
 function render() {
   const H = me(), L = S.lands;
   $('month').textContent = `${MONTHS[S.turn % 12]}, year ${1 + Math.floor(S.turn / 12)}`; $('gold').textContent = H.gold; $('inc').textContent = '+' + income(S, 0); $('beac').textContent = `${seatsOf(S, 0)} of 6`;
@@ -169,14 +185,16 @@ function render() {
   const marks = L.map((l, i) => {
     const c = MAP[i], lit = l.owner >= 0, y = c.y - 12;
     return (l.keep ? `<path d="M${c.x - 17} ${y + 8}v-26h7v6h6v-6h8v6h6v-6h7v26z" fill="#17211f"/>${l.seat && lit ? `<path d="M${c.x - 9} ${y - 18}q-3-12 7-24 1 8 5 9 3-3 3-6 8 12 3 21z" fill="#fff0c9" stroke="#17211f" stroke-width="2"/>` : ''}` : '')
-      + `<text x="${c.x}" y="${c.y + 12}" font-size="17">${l.name}</text>`;
+      + `<text x="${c.x}" y="${c.y + 12}" font-size="${S.size === 'large' ? 15 : 17}">${l.name}</text>`;
   }).join('');
   const hx = MAP[H.loc], ally = `<g transform="translate(${hx.x + 30} ${hx.y - 26})"><path d="M0 22V-26" stroke="#17211f" stroke-width="4"/><path d="M1-26h32l-8 10 8 10H1z" fill="#fff" stroke="#17211f" stroke-width="2"/><text x="14" y="-11" font-size="14">${power(H.host)}</text></g>`;
+  $('map').setAttribute('class', S.size);
   $('map').innerHTML = `<path d="${coast}" fill="none" stroke="#2a8079" stroke-width="44" stroke-linejoin="round"/><path d="${coast}" fill="none" stroke="#8fd0c0" stroke-width="13" stroke-linejoin="round"/>${waves}`
     + L.map((l, i) => `<path class="land${sel === i ? ' sel' : ''}" data-i="${i}" d="${MAP[i].path}" fill="${colour(l.owner)}" tabindex="0" role="button" aria-label="${l.name}, held by ${l.owner < 0 ? 'nobody' : HOUSES[l.owner].name}"/>`).join('')
     + (sel === null ? '' : `<path d="${MAP[sel].path}" fill="none" stroke="#fff" stroke-width="6" pointer-events="none"/>`) + `<g>${deco}${marks}${ally}</g>`;
   panel();
   $('log').innerHTML = S.log.map(t => `<li>${t}</li>`).join('');
+  $('terms').textContent = `${LEVELS[S.level].name} rivals, ${SIZES[S.size].name.toLowerCase()} isle.`;
   $('rolls').innerHTML = HOUSES.map((h, i) => `<span class="${S.houses[i].alive ? '' : 'out'}" style="--c:${h.color}">${h.name} (${h.people}): ${owned(S, i).length}</span>`).join('');
 }
 const btn = (a, t, off, c = '') => `<button data-a="${a}" class="${c}" ${off || busy ? 'disabled' : ''}>${t}</button>`;
@@ -247,13 +265,13 @@ const act = {
   async raid() {
     const l = S.lands[sel], F = S.houses[l.owner];
     const help = await favour(`Raid ${l.name}?`, `<p>Slip over the wall by night and carry off what you can. If you are caught, you pay a ransom.</p>`, 'one guard fewer'); if (help === null) return;
-    const ok = await raid(help ? 1 : 2, { blade: S.blade, hero: S.hero }, colour(l.owner), `By night into ${l.name}`);
+    const ok = await raid(help ? 1 : 2, { blade: S.blade, hero: S.hero, guard: LEVELS[S.level].guard }, colour(l.owner), `By night into ${l.name}`);
     if (ok) { const n = Math.min(F.gold, Math.max(5, Math.ceil(F.gold * .6))); F.gold -= n; me().gold += n; say(S, `You carry ${n} gold out of ${l.name}.`); await tell('Over the wall', n ? `You are gone before the bell stops ringing, with ${n} gold in the sack.` : 'You reach the strongroom and find it empty.'); }
     else await ransom(l.owner);
     await month();
   },
   async tilt() {
-    const foes = rivals(), f = await ask('Whom will you ride against?', '<p>Both lords bring their best horse and three lances.</p>', [...foes.map(i => ({ t: `${HOUSES[i].lord}, lance ${HOUSES[i].skill} of 5`, v: i })), { t: 'Call it off', v: null }]);
+    const foes = rivals(), f = await ask('Whom will you ride against?', '<p>Both lords bring their best horse and three lances.</p>', [...foes.map(i => ({ t: `${HOUSES[i].lord}, lance ${S.houses[i].command} of 5`, v: i })), { t: 'Call it off', v: null }]);
     if (f === null) return; me().gold -= COST.tilt; await joust(f); await month();
   },
   async wait() { say(S, 'You keep to your hall this month.'); await month(); },
@@ -265,7 +283,7 @@ async function ransom(o) {
 async function joust(f) {
   const theirs = owned(S, f).filter(l => !l.keep), ours = owned(S, 0).filter(l => !l.keep);
   const land = await ask('What is the wager?', '<p>Ride for renown and your captains will follow you more gladly. Or stake a land against one of theirs.</p>', [{ t: 'Ride for renown', v: false, go: 1 }, { t: theirs.length && ours.length ? 'Stake a land' : 'Stake a land (you each need one without a keep)', v: true, off: !theirs.length || !ours.length }]);
-  const r = await tilt(S.lance, { ...HOUSES[f] }, `The tilt against ${HOUSES[f].lord}`), H = me();
+  const r = await tilt(S.lance, { ...HOUSES[f], skill: S.houses[f].command }, `The tilt against ${HOUSES[f].lord}`), H = me();
   const pass = (from, to, o) => { const l = pick(from); conquer(S, l, o); l.g.m = 4; say(S, `${l.name} passes to ${HOUSES[to].name} on the wager.`); return l.name; };
   if (r === 'win') {
     if (land) await tell('The field is yours', `The marshal hands you the deed to ${pass(theirs, 0, 0)}.`);
@@ -312,7 +330,7 @@ async function rescue(v) {
   const [name, o] = pick(HEIRS), lord = HOUSES[v].lord, H = me();
   if (!await ask('A cry for help', `<p>${lord} has seized ${name} on the coast road and holds them in ${HOUSES[v].name} Keep. Shore folk are asking who will go.</p>`, [{ t: 'Ride tonight', v: true, go: 1 }, { t: 'Leave it to others', v: false }])) { say(S, `${name} is ransomed by other hands.`); return; }
   const help = await favour('Three guards stand in the way', '<p>It is too late to turn back with honour, but not too late to ask for help.</p>', 'one guard fewer'); if (help === null) return;
-  if (!await raid(help ? 2 : 3, { blade: S.blade, hero: S.hero }, colour(v), `The rescue of ${name}`)) return ransom(v);
+  if (!await raid(help ? 2 : 3, { blade: S.blade, hero: S.hero, guard: LEVELS[S.level].guard }, colour(v), `The rescue of ${name}`)) return ransom(v);
   say(S, `You bring ${name} safe out of ${HOUSES[v].name} Keep.`);
   const wed = await ask(`${name} is free`, `<p>You ride until dawn. On the last hill ${name} asks what you mean to do next, and whether you mean to do it alone.</p>`, [{ t: `Wed ${name}: a dowry of 30 foot and 3 horse, and your command grows`, v: true, go: 1 }, { t: 'Part as friends: 40 gold in thanks', v: false }]);
   if (wed) { S.spouse = name; H.command = Math.min(7, H.command + 1); H.host.m += 30; H.host.r += 3; say(S, `You and ${name} are wed.`); } else H.gold += 40;

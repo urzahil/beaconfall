@@ -21,10 +21,25 @@ const HOUSES = [
   { name: 'Pellgrave', lord: 'Aldous Pellgrave', color: '#7d9440', people: 'Hill', skill: 2 },
 ];
 const HEIRS = [['Liesl Skail', 1], ['Ansel Skail', 1], ['Petra Ostrand', 2], ['Rafe Ostrand', 2]];
-const WILDS = ['Saltreach', 'Gannet Fell', 'Bittern Moss', 'Cold Anchor', 'Tarnfold', 'Rookhythe', 'Wether Hill', 'Sparwood', 'Long Shingle', 'Grieve Pass', 'Owlbarrow', 'Merrowdown'];
+const WILDS = ['Saltreach', 'Gannet Fell', 'Bittern Moss', 'Cold Anchor', 'Tarnfold', 'Rookhythe', 'Wether Hill', 'Sparwood', 'Long Shingle', 'Grieve Pass', 'Owlbarrow', 'Merrowdown', 'Kelder Bay', 'Mirefield', 'Quern Hollow', 'Pikewater', 'Sallow End', 'Dovecrag', 'Elverstone'];
+
+// skill shifts every rival's rating, gold scales their income, rest is their chance to sit a month out,
+// grace is how many months they leave you alone, guard scales keep guards' health and blows.
+const LEVELS = {
+  easy: { name: 'Gentle', skill: -1, gold: .75, rest: .65, grace: 7, guard: .8 },
+  normal: { name: 'Fair', skill: 0, gold: 1, rest: .5, grace: 4, guard: 1 },
+  hard: { name: 'Ruthless', skill: 1, gold: 1.7, rest: .25, grace: 2, guard: 1.25 },
+};
+// outer and inner count the cells in each ring, one of which is sea; seats are the cells that start with a keep.
+const SIZES = {
+  small: { name: 'Small', outer: 12, inner: 4, seats: [1, 3, 5, 7, 9, 11] },
+  medium: { name: 'Medium', outer: 13, inner: 7, seats: [1, 3, 5, 7, 9, 11] },
+  large: { name: 'Large', outer: 16, inner: 11, seats: [1, 4, 7, 10, 13, 15] },
+};
+const landsIn = z => SIZES[z].outer + SIZES[z].inner - 2;
 
 // The isle is a broken ring around a lagoon: a Voronoi diagram where some cells are sea.
-const MAP = (() => {
+function makeMap({ outer, inner, seats }) {
   const jit = i => { const s = Math.sin(i * 91.7 + 4.1) * 4375.5; return (s - Math.floor(s)) - .5; };
   const pts = [], gap = 2.35, ring = (n, rx, ry, j, water, off) => {
     for (let i = 0; i < n; i++) {
@@ -32,8 +47,8 @@ const MAP = (() => {
       pts.push({ x: 500 + Math.cos(a) * rx + jit(k) * j, y: 345 + Math.sin(a) * ry + jit(k + 50) * j, sea: water(i) });
     }
   };
-  ring(13, 335, 225, 44, i => i === 0, 0);
-  ring(7, 178, 122, 30, i => i === 0, 0);
+  ring(outer, 335, 225, 44, i => i === 0, 0);
+  ring(inner, 178, 122, 30, i => i === 0, 0);
   ring(22, 480, 340, 50, () => true, .1);
   pts.push({ x: 495, y: 348, sea: true });
   const cell = i => {
@@ -65,16 +80,19 @@ const MAP = (() => {
       const mx = (a.x + b.x) / 2 - (b.y - a.y) / (len || 1) * w * sg, my = (a.y + b.y) / 2 + (b.x - a.x) / (len || 1) * w * sg;
       path += `${k ? '' : `M${a.x.toFixed(1)} ${a.y.toFixed(1)}`}Q${mx.toFixed(1)} ${my.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
     });
-    return { x: pts[i].x, y: pts[i].y, adj, path: path + 'Z', outer: i < 13 ? i : 0 };
+    return { x: pts[i].x, y: pts[i].y, adj, path: path + 'Z', seat: seats.includes(i) };
   });
-})();
+}
+let MAP = makeMap(SIZES.medium);
+const useMap = size => { MAP = makeMap(SIZES[size]); };
 
 const host = (m = 0, r = 0, e = 0) => ({ m, r, e });
 const power = h => h.m + h.r * 5;
 const might = c => .8 + c * .1;
 
-function newGame(hero) {
-  const seats = MAP.map((c, i) => i).filter(i => MAP[i].outer % 2 === 1), order = [0, ...[1, 2, 3, 4, 5].sort(() => Math.random() - .5)];
+function newGame(hero, level = 'normal', size = 'medium') {
+  useMap(size);
+  const seats = MAP.map((c, i) => i).filter(i => MAP[i].seat), order = [0, ...[1, 2, 3, 4, 5].sort(() => Math.random() - .5)];
   const wild = [...WILDS];
   const lands = MAP.map((c, i) => {
     const s = seats.indexOf(i), o = s < 0 ? -1 : order[s];
@@ -83,9 +101,9 @@ function newGame(hero) {
   const H = HEROES[hero];
   const houses = HOUSES.map((h, i) => {
     const seat = lands.find(l => l.owner === i).id;
-    return { alive: true, seat, loc: seat, gold: i ? 15 : H.gold, host: host(20, 2, 0), command: i ? h.skill : H.command };
+    return { alive: true, seat, loc: seat, gold: i ? 15 : H.gold, host: host(20, 2, 0), command: i ? h.skill + LEVELS[level].skill : H.command };
   });
-  return { v: 1, turn: 0, hero, lance: H.lance, blade: H.blade, lands, houses, favours: 3, spouse: null, captive: null, log: ['The High Steward is dead and the six beacons are dark.'] };
+  return { v: 1, level, size, turn: 0, hero, lance: H.lance, blade: H.blade, lands, houses, favours: 3, spouse: null, captive: null, log: ['The High Steward is dead and the six beacons are dark.'] };
 }
 
 const owned = (S, h) => S.lands.filter(l => l.owner === h);
@@ -158,19 +176,20 @@ const wallBonus = blocks => 1 + .12 * blocks;
 // hooks.defend(h, land, A, D, bonus) lets the player fight; it resolves to 'win' when the attacker wins.
 async function rivalTurn(S, h, hooks) {
   const H = S.houses[h]; if (!H.alive) return;
-  H.gold += income(S, h);
+  const V = LEVELS[S.level];
+  H.gold += Math.round(income(S, h) * V.gold);
   if (H.host.e < 2 && H.gold >= COST.e + 6 && Math.random() < .4) { H.host.e++; H.gold -= COST.e; }
   // A house can only feed so large a host; gold past that piles up and is worth raiding.
-  const room = Math.max(0, 45 + income(S, h) * 4 - power(H.host));
+  const room = Math.max(0, Math.round((45 + income(S, h) * 4) * V.gold) - power(H.host));
   const r = Math.min(Math.floor(H.gold * .4 / COST.r), Math.floor(room / 10)); H.host.r += r; H.gold -= r * COST.r;
   const m = Math.min(Math.floor(H.gold * .7), room - r * 5); H.host.m += m; H.gold -= m;
   const home = S.lands[H.seat];
   if (home.g.m < 12 + S.turn) { const k = Math.min(4, H.host.m, 12 + S.turn - home.g.m); home.g.m += k; H.host.m -= k; }
 
   const kin = o => o >= 0 && HOUSES[o].people === HOUSES[h].people;
-  const T = frontier(S, h).filter(l => (!l.keep || H.host.e) && (l.owner !== 0 || S.turn >= 4))
+  const T = frontier(S, h).filter(l => (!l.keep || H.host.e) && (l.owner !== 0 || S.turn >= V.grace))
     .map(l => ({ l, w: power(defenders(S, l)) * (l.keep ? 1.35 : 1) * (kin(l.owner) ? 1.7 : 1) * rnd(.8, 1.3) })).sort((a, b) => a.w - b.w)[0];
-  if (!T || power(H.host) * might(H.command) < T.w * 1.2 + 4 || Math.random() < .5) return;
+  if (!T || power(H.host) * might(H.command) < T.w * 1.2 + 4 || Math.random() < V.rest) return;
   const l = T.l, old = l.owner, D = defenders(S, l), bonus = l.keep ? wallBonus(ri(1, 4)) : 1, B = S.houses[old];
   let res = 'win';
   if (power(D)) {
@@ -186,4 +205,4 @@ async function rivalTurn(S, h, hooks) {
 
 function levies(S) { S.lands.forEach(l => { if (l.g.m < (l.keep ? 14 : 8)) l.g.m++; }); }
 
-if (typeof module !== 'undefined') module.exports = { MAP, HEROES, HOUSES, newGame, power, host, hurt, exchange, edge, autoBattle, conquer, rivalTurn, levies, frontier, owned, seatsOf, won, defenders, settleDefenders, might, income };
+if (typeof module !== 'undefined') module.exports = { get MAP() { return MAP; }, SIZES, LEVELS, landsIn, HEROES, HOUSES, newGame, power, host, hurt, exchange, edge, autoBattle, conquer, rivalTurn, levies, frontier, owned, seatsOf, won, defenders, settleDefenders, might, income };

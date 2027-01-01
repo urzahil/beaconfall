@@ -158,8 +158,8 @@ function battle(A, D, { title, ma, md, colA, colD, wall }) {
     for (let i = 0; i < r; i++) horse(bx - dir * (170 + (i % 2) * 62) + push * 1.5, 360 + Math.floor(i / 2) * 24, dir, col, t * 9 * (push ? 1 : .15) + i, .55);
     for (let i = 0; i < n; i++) footman(bx - dir * Math.floor(i / 8) * 25 + push + Math.sin(i * 7) * 4, 346 + (i % 8) * 16, dir, col, t * 10 * (push ? 1 : 0) + i);
   };
-  return scene(title, 'Charge beats a flanking move, a flank beats a held line, a held line beats a charge. Engines hit hard but a charge overruns them.',
-    [['1', 'Charge'], ['2', 'Hold the line'], ['3', 'Turn the flank'], ...(A.e ? [['4', 'Loose engines']] : []), ['5', 'Withdraw']], (dt, end) => {
+  return scene(title, 'Pick the tactic that beats theirs: you hit half as hard again and they hit far softer. Your scouts are usually right, not always. A side breaks at a fifth of its starting strength.',
+    [['1', 'Charge<small>Beats flank and engines</small>'], ['2', 'Hold the line<small>Beats charge</small>'], ['3', 'Turn the flank<small>Beats hold</small>'], ...(A.e ? [['4', 'Loose engines<small>Best with many; fears charge</small>']] : []), ['5', 'Withdraw<small>Lose a tenth, end the fight</small>']], (dt, end) => {
       t += dt;
       if (hit.has('q') && phase !== 'done') return end(autoBattle(A, D, ma, md));
       if (phase === 'choose') {
@@ -236,7 +236,8 @@ function siege(D, engines, col, name) {
 function raid(guards, me, foeCol, title) {
   const P = { x: 200, hp: 100, st: 100, act: 0, walk: 0 }, skin = HEROES[me.hero];
   let n = 0, F, t = 0, rest = 1, res = null, msg;
-  const next = () => { F = { x: 800, hp: 50 + n * 15, high: Math.random() < .5, sw: 1, cd: 1.4, wind: 0, act: 0, walk: 0 }; msg = `Guard ${n + 1} of ${guards}. Strike where his blade is not.`; };
+  const life = () => (50 + n * 15) * me.guard;
+  const next = () => { F = { x: 800, hp: life(), high: Math.random() < .5, sw: 1, cd: 1.4, wind: 0, act: 0, walk: 0 }; msg = `Guard ${n + 1} of ${guards}. Strike where his blade is not.`; };
   next();
   return scene(title, 'Cut high when his blade is low, and low when it is high. Hold guard when he draws back, or step away. Guarding and cutting both tire you.',
     [['ArrowLeft', 'Back'], ['ArrowRight', 'Forward'], ['ArrowUp', 'Cut high'], ['ArrowDown', 'Cut low'], [' ', 'Hold guard']], (dt, end) => {
@@ -268,7 +269,7 @@ function raid(guards, me, foeCol, title) {
             F.wind = 0; F.act = .25; F.cd = rnd(.9, 2) - n * .15;
             if (gap > 200) msg = 'He cuts air.';
             else if (guard) { P.st = Math.max(0, P.st - 20); sfx.clang(); msg = 'Turned aside. Now strike!'; }
-            else { P.hp -= 13 + n * 3; P.x = Math.max(60, P.x - 20); sfx.thud(); msg = 'You are hit.'; }
+            else { P.hp -= (13 + n * 3) * me.guard; P.x = Math.max(60, P.x - 20); sfx.thud(); msg = 'You are hit.'; }
           }
         } else if (gap < 190 && (F.cd -= dt) < 0) F.wind = .55;
         if (F.hp <= 0) { msg = n + 1 < guards ? 'Down he goes. Another is coming.' : 'The last guard falls. The way is clear.'; rest = 1.2; if (n + 1 >= guards) { res = true; sfx.win(); } }
@@ -281,7 +282,7 @@ function raid(guards, me, foeCol, title) {
       fighter(F.x, 440, -1, foeCol, { high: F.high, wind: F.wind, lunge: F.act, down: F.hp <= 0, walk: F.walk });
       fighter(P.x, 440, 1, '#d9a93f', { high: P.high, guard: P.guard, lunge: P.act > .08, down: P.hp <= 0, walk: P.walk, skin: skin.skin, hair: skin.hair, cloak: skin.cloak });
       if (F.wind) words('!', F.x, 205, 50, '#fff0c9');
-      bar(20, 34, 300, P.hp / 100, '#d8432b', 'You'); bar(20, 72, 300, P.st / 100, '#7fc3b8', 'Breath'); bar(640, 34, 300, F.hp / (50 + n * 15), '#d8432b', `Guard ${n + 1} of ${guards}`);
+      bar(20, 34, 300, P.hp / 100, '#d8432b', 'You'); bar(20, 72, 300, P.st / 100, '#7fc3b8', 'Breath'); bar(640, 34, 300, F.hp / life(), '#d8432b', `Guard ${n + 1} of ${guards}`);
       note(msg);
     });
 }

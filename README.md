@@ -8,6 +8,20 @@ Take lands, raise a host, fight field battles, besiege keeps, raid by night and 
 
 Open `index.html` in a browser. There is nothing to install or build. Fonts come from Google Fonts, with fallbacks when offline.
 
+## Options
+
+- Rival lords: Gentle, Fair or Ruthless. This changes their income, skill, how often they attack and how tough keep guards are.
+- Isle: Small (14 lands), Medium (18) or Large (25). There are always six keeps.
+
+## Tactics
+
+| Tactic | Beats | Loses to |
+|---|---|---|
+| Charge | Turn the flank, engines | Hold the line |
+| Hold the line | Charge | Turn the flank |
+| Turn the flank | Hold the line | Charge |
+| Loose engines | None | Charge |
+
 ## Skills
 
 | Skill | Used in | Effect |
