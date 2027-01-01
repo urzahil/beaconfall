@@ -28,7 +28,7 @@ const WILDS = ['Saltreach', 'Gannet Fell', 'Bittern Moss', 'Cold Anchor', 'Tarnf
 const LEVELS = {
   easy: { name: 'Gentle', skill: -1, gold: .75, rest: .65, grace: 7, guard: .8 },
   normal: { name: 'Fair', skill: 0, gold: 1, rest: .5, grace: 4, guard: 1 },
-  hard: { name: 'Ruthless', skill: 1, gold: 1.7, rest: .25, grace: 2, guard: 1.25 },
+  hard: { name: 'Ruthless', skill: 1, gold: 1.4, rest: .3, grace: 6, guard: 1.25 },
 };
 // outer and inner count the cells in each ring, one of which is sea; seats are the cells that start with a keep.
 const SIZES = {
@@ -92,7 +92,7 @@ const might = c => .8 + c * .1;
 
 function newGame(hero, level = 'normal', size = 'medium') {
   useMap(size);
-  const seats = MAP.map((c, i) => i).filter(i => MAP[i].seat), order = [0, ...[1, 2, 3, 4, 5].sort(() => Math.random() - .5)];
+  const seats = MAP.map((c, i) => i).filter(i => MAP[i].seat), order = HOUSES.map((h, i) => [Math.random(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]); // every house, yours included, gets a random keep
   const wild = [...WILDS];
   const lands = MAP.map((c, i) => {
     const s = seats.indexOf(i), o = s < 0 ? -1 : order[s];

@@ -11,6 +11,7 @@ Open `index.html` in a browser. There is nothing to install or build. Fonts come
 ## Options
 
 - Rival lords: Gentle, Fair or Ruthless. This changes their income, skill, how often they attack and how tough keep guards are.
+- Your keep: a random one of the six each war.
 - Isle: Small (14 lands), Medium (18) or Large (25). There are always six keeps.
 
 ## Tactics

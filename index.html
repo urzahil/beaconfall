@@ -140,7 +140,7 @@ ${h.cut === 1 ? `<path fill="${h.hair}" d="M20 40q0-26 23-26t22 26l3 32H17z"/>` 
 <path fill="#17211f" d="M34 40h5v3h-5zM46 40h5v3h-5z"/><path stroke="#17211f99" stroke-width="2" fill="none" d="M38 53q4 2 9 0"/><path fill="#a9b4b2" d="M30 74l12 8 13-8 3 8-16 11-15-11z"/></svg>`;
 $('heroes').innerHTML = HEROES.map((h, i) => `<button data-i="${i}">${face(h)}<span><h3>${h.name}</h3><p>${h.tag}</p>${['command', 'lance', 'blade'].map(k => `<span class="stat" style="--v:${h[k]}">${k[0].toUpperCase() + k.slice(1)}<i role="img" aria-label="${h[k]} of 5"></i></span>`).join('')}<span class="stat">Gold<b>${h.gold} to start</b></span></span></button>`).join('');
 const choice = (id, title, set, on, sub) => `<fieldset><legend>${title}</legend><div class="row">${Object.keys(set).map(k => `<label><input type="radio" name="${id}" id="${id}-${k}" value="${k}" ${k === on ? 'checked' : ''}><span>${set[k].name}<small>${sub(k)}</small></span></label>`).join('')}</div></fieldset>`;
-$('setup').innerHTML = choice('level', 'Rival lords', LEVELS, 'normal', k => ({ easy: 'Poorer and slower to attack', normal: 'The intended war', hard: 'Richer, sharper, sooner' })[k]) + choice('size', 'Isle', SIZES, 'medium', k => landsIn(k) + ' lands');
+$('setup').innerHTML = choice('level', 'Rival lords', LEVELS, 'normal', k => ({ easy: 'Poorer and slower to attack', normal: 'The intended war', hard: 'Richer, sharper, relentless' })[k]) + choice('size', 'Isle', SIZES, 'medium', k => landsIn(k) + ' lands');
 const chosen = n => document.querySelector(`input[name=${n}]:checked`).value;
 function drawTitle() {
   const c = $('art'), w = c.width = c.clientWidth * Math.min(2, devicePixelRatio), h = c.height = c.clientHeight * Math.min(2, devicePixelRatio), x = c.getContext('2d'), u = h / 100;

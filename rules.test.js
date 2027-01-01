@@ -10,6 +10,8 @@ const seen = new Set([0]); for (const i of seen) R.MAP[i].adj.forEach(n => seen.
 assert.equal(seen.size, R.MAP.length, 'map is not connected');
 }
 
+assert.equal(new Set(Array.from({ length: 300 }, () => R.newGame(0).houses[0].seat)).size, 6, 'the player can start at any keep');
+
 const h = R.host(10, 3); R.hurt(h, 9999); assert.deepEqual(h, R.host(0, 0));
 assert(R.edge('charge', 'flank') > 1 && R.edge('flank', 'charge') < 1 && R.edge('hold', 'charge') > 1 && R.edge('flank', 'hold') > 1);
 
