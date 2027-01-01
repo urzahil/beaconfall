@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Beaconfall</title>
+<meta name="claude:search" content="Beaconfall is an original single-player feudal strategy game. The player picks a captain, conquers a ring-shaped isle land by land, and fights battles, sieges, keep raids and jousting tilts to light six beacons. Flat cut-paper art in sea teal, coral and bone. Genre: medieval conquest, turn-based strategy with action mini-games.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sea:#135450;--deep:#0d3d3b;--bone:#f6e7cb;--ink:#17211f;--coral:#f08a6b;--gold:#f2c14e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--sea);color:var(--bone);font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Grenze Gotisch",Georgia,serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+button{font:700 16px/1.15 "Alegreya Sans",system-ui,sans-serif;min-height:44px;padding:9px 15px;border:0;border-radius:5px;background:var(--bone);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled){background:#fff6e2}
+button.go{background:var(--coral)}button.go:hover:not(:disabled){background:#ffa184}
+button.low{background:#2a6f6a;color:var(--bone)}button.low:hover:not(:disabled){background:#35827c}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+#title{min-height:100vh;display:flex;flex-direction:column}
+#art{display:block;width:100%;height:clamp(230px,46vh,480px)}
+#intro{flex:1;padding:22px max(4vw,16px) 36px;max-width:1240px;width:100%;margin:auto}
+#intro h1{font-size:clamp(48px,8vw,84px)}
+#intro>p{max-width:62ch;margin:6px 0 20px}
+#heroes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+#heroes button{display:grid;grid-template-columns:84px 1fr;gap:12px;text-align:left;padding:12px;font-weight:500;align-items:center}
+#heroes h3{font-size:25px}#heroes svg{width:84px;border-radius:4px}
+#heroes p{font-size:15px;margin:3px 0 7px}
+.stat{display:grid;grid-template-columns:72px 1fr;align-items:center;font-size:14px;gap:6px}
+.stat i{height:7px;border-radius:4px;background:#17211f26;overflow:hidden}.stat i::after{content:"";display:block;height:100%;width:calc(var(--v)*20%);background:#b6472f}
+
+header{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;padding:8px 16px;background:var(--deep)}
+header h2{font-size:30px;margin-right:auto}header b{font-size:20px;color:var(--gold)}
+#play{display:grid;grid-template-columns:minmax(0,1fr)}
+#map{display:block;width:100%;height:auto}
+#map .land{cursor:pointer;stroke:var(--ink);stroke-width:2.5}
+#map .land:hover{filter:brightness(1.12)}#map .land:focus{outline:none}
+#map .land:focus-visible,#map .land.sel{stroke:#fff;stroke-width:6}
+#map text{font-family:"Alegreya Sans",sans-serif;font-weight:700;fill:var(--ink);text-anchor:middle;pointer-events:none}
+#map g,#map use{pointer-events:none}
+aside{padding:16px;display:grid;gap:18px;align-content:start;background:var(--deep)}
+aside h3{font-size:28px;margin-bottom:4px}aside .row{margin-top:10px}
+#log{list-style:none;margin:6px 0 0;padding:0;max-height:210px;overflow:auto;font-size:16px}
+#log li{padding:5px 0;border-top:1px solid #ffffff1f}#log li:first-child{font-weight:700}
+#rolls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px;margin-top:6px;font-size:15px}
+#rolls span::before{content:"";display:inline-block;width:13px;height:13px;border-radius:2px;background:var(--c);margin-right:7px;vertical-align:-1px}
+#rolls .out{opacity:.5;text-decoration:line-through}
+@media(max-width:600px){#map text{font-size:23px}}
+@media(min-width:980px){#game{height:100vh;display:flex;flex-direction:column}#play{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) 370px}#map{height:100%}aside{overflow:auto}}
+
+#scene{position:fixed;inset:0;background:var(--ink);z-index:5;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;overflow:auto}
+#scene>*{width:min(100%,calc((100vh - 220px)*2),1180px)}
+#scene h2{font-size:30px}#shint{font-size:16px}
+#cv{display:block;height:auto;aspect-ratio:2;outline:none;border-radius:4px;touch-action:none}
+#scap{min-height:3em;font-weight:700;font-size:17px}
+#pads button{user-select:none;-webkit-user-select:none;touch-action:none}#pads button:last-child{background:#33413e;color:var(--bone);margin-left:auto}
+dialog{width:min(560px,calc(100vw - 32px));border:0;border-radius:8px;padding:22px;background:var(--bone);color:var(--ink);box-shadow:0 18px 0 #0004}
+dialog::backdrop{background:#0b1f1ecc}
+dialog h2{font-size:34px;margin-bottom:8px}dialog p{margin-bottom:10px}
+dialog .opts{display:grid;gap:8px;margin-top:14px}dialog button{background:#1b625d;color:var(--bone);text-align:left}dialog button:hover:not(:disabled){background:#257a73}
+dialog button.go{background:#b6472f}dialog button.go:hover:not(:disabled){background:#cc5a40}
+dialog label{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;min-height:44px}
+input[type=range]{width:100%;accent-color:#b6472f;height:32px}
+</style>
+</head>
+<body>
+<main id="title">
+  <canvas id="art" aria-hidden="true"></canvas>
+  <div id="intro">
+    <h1>Beaconfall</h1>
+    <p>The High Steward is dead and the isle of Skerrane has gone dark. Six houses each hold one beacon. Light all six in your colours and the isle is yours.</p>
+    <div class="row" id="resume" style="margin-bottom:16px" hidden><button class="go" id="cont">Continue your war</button></div>
+    <div id="heroes"></div>
+  </div>
+</main>
+
+<div id="game" hidden>
+  <header><h2 id="month"></h2><span>Gold <b id="gold"></b></span><span>Income <b id="inc"></b></span><span>Beacons <b id="beac"></b></span><button class="low" id="snd" aria-pressed="false">Sound off</button><button class="low" id="help">How to play</button></header>
+  <div id="play">
+    <svg id="map" viewBox="40 15 920 655" role="group" aria-label="Map of Skerrane"></svg>
+    <aside>
+      <section id="land" aria-live="polite"></section>
+      <section id="hostbox"></section>
+      <section><h3>Chronicle</h3><ul id="log" aria-live="polite"></ul></section>
+      <section><h3>Lands held</h3><div id="rolls"></div></section>
+    </aside>
+  </div>
+</div>
+
+<div id="scene" hidden role="region" aria-labelledby="stitle">
+  <h2 id="stitle"></h2><p id="shint"></p>
+  <canvas id="cv" width="960" height="480" tabindex="0" aria-label="Action scene"></canvas>
+  <p id="scap" aria-live="polite"></p><div class="row" id="pads"></div>
+</div>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt"></h2><div id="db"></div><div class="opts" id="dopt"></div></dialog>
+
+<script src="rules.js"></script>
+<script src="scenes.js"></script>
+<script>
+{
+const KEY = 'beaconfall-save';
+let S, sel = null, busy = false;
+const me = () => S.houses[0], crew = o => `${o.m} foot, ${o.r} horse${o.e ? `, ${o.e} ${o.e > 1 ? 'engines' : 'engine'}` : ''}`;
+const colour = o => o < 0 ? '#d9c8a2' : HOUSES[o].color;
+const lordOf = o => o === 0 ? HEROES[S.hero].name : HOUSES[o].lord;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.v === 1 ? s : null; } catch { return null; } };
+const wipe = () => { try { localStorage.removeItem(KEY); } catch {} };
+
+// Modal question; resolves the chosen option's value.
+function ask(title, body, opts) {
+  return new Promise(res => {
+    $('dt').textContent = title; $('db').innerHTML = body;
+    $('dopt').innerHTML = opts.map((o, i) => `<button data-i="${i}" class="${o.go ? 'go' : ''}" ${o.off ? 'disabled' : ''}>${o.t}</button>`).join('');
+    $('dopt').onclick = e => { const b = e.target.closest('button'); if (!b) return; const v = opts[b.dataset.i].v; $('dlg').close(); res(typeof v === 'function' ? v() : v); };
+    $('dlg').oncancel = e => e.preventDefault();
+    $('dlg').showModal();
+  });
+}
+const tell = (t, b) => ask(t, `<p>${b}</p>`, [{ t: 'Carry on', go: 1 }]);
+
+// ---------- title ----------
+const face = h => `<svg viewBox="0 0 84 96" aria-hidden="true"><path fill="#f7b79b" d="M0 0h84v96H0z"/><circle cx="60" cy="26" r="15" fill="#fbe3c0"/><path fill="#2f7c7f" d="M0 66q22-12 44-3t40-5v38H0z"/>
+${h.cut === 1 ? `<path fill="${h.hair}" d="M20 40q0-26 23-26t22 26l3 32H17z"/>` : h.cut === 3 ? `<path fill="${h.hair}" d="M21 42q-2-28 22-28t21 24q12 20 4 42l-9-14-36-4z"/>` : ''}
+<path fill="${h.cloak}" d="M8 96q2-26 34-28 32 2 34 28z"/><path fill="${h.skin}" d="M35 58h15v14q-7 7-15 0z"/><path fill="${h.skin}" d="M28 36q0-16 14-16t15 16q0 27-15 27T28 36z"/><path fill="#0002" d="M44 20q13 1 13 16 0 27-15 27 8-20 2-43z"/>
+<path fill="${h.hair}" d="${h.cut === 2 ? 'M26 38q-1-22 17-22t16 20q-6-9-16-9t-17 11zM28 42q3 11 14 9 11 2 15-9 1 25-15 25T28 42z' : h.cut === 4 ? 'M26 34q-2-20 17-20t16 20q-8-8-17-7t-16 7zM36 54h13l-6 6z' : 'M26 40q-2-25 17-25t16 23q-12-2-19-13-4 9-14 15z'}"/>
+<path fill="#17211f" d="M34 40h5v3h-5zM46 40h5v3h-5z"/><path stroke="#17211f99" stroke-width="2" fill="none" d="M38 53q4 2 9 0"/><path fill="#a9b4b2" d="M30 74l12 8 13-8 3 8-16 11-15-11z"/></svg>`;
+$('heroes').innerHTML = HEROES.map((h, i) => `<button data-i="${i}">${face(h)}<span><h3>${h.name}</h3><p>${h.tag}</p>${['command', 'lance', 'blade'].map(k => `<span class="stat" style="--v:${h[k]}">${k[0].toUpperCase() + k.slice(1)}<i role="img" aria-label="${h[k]} of 5"></i></span>`).join('')}</span></button>`).join('');
+function drawTitle() {
+  const c = $('art'), w = c.width = c.clientWidth * Math.min(2, devicePixelRatio), h = c.height = c.clientHeight * Math.min(2, devicePixelRatio), x = c.getContext('2d'), u = h / 100;
+  const fill = (col, pts) => { x.fillStyle = col; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.fill(); };
+  const sky = x.createLinearGradient(0, 0, 0, h * .75); sky.addColorStop(0, '#2c7477'); sky.addColorStop(.55, '#e99a86'); sky.addColorStop(1, '#fbd3ac'); x.fillStyle = sky; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#fdebc8'; x.beginPath(); x.arc(w * .44, 52 * u, 13 * u, 0, 7); x.fill();
+  const cliff = (col, base, amp, s, from, to) => { const p = [[from, h]]; for (let a = from; a <= to; a += 2 * u) { const q = (a - from) / (to - from); p.push([a, (base - amp * Math.sin(q * Math.PI) ** .45 - Math.sin(a / u / 5 + s) * 1.6 - Math.sin(a / u / 2.1 + s) * .7) * u]); } p.push([to, h]); fill(col, p); };
+  cliff('#cf8a83', 72, 22, 1, -w * .1, w * .36); cliff('#a9727c', 72, 15, 3, w * .55, w * 1.05);
+  x.fillStyle = '#2f7c7f'; x.fillRect(0, 70 * u, w, h); x.fillStyle = '#fbd3ac99'; for (let i = 0; i < 16; i++) x.fillRect(w * .44 - (14 - i * .5) * u + Math.sin(i * 9) * 6 * u, (71 + i * 1.8) * u, (26 - i) * u, .7 * u);
+  const tower = (a, b, s, col, shade, fl) => {
+    fill(col, [[a - 7 * s, b], [a - 5 * s, b - 34 * s], [a + 5 * s, b - 34 * s], [a + 7 * s, b]]); fill(shade, [[a + 1 * s, b], [a + 1 * s, b - 34 * s], [a + 5 * s, b - 34 * s], [a + 7 * s, b]]);
+    fill(shade, [[a - 8 * s, b - 34 * s], [a - 6.5 * s, b - 40 * s], [a + 6.5 * s, b - 40 * s], [a + 8 * s, b - 34 * s]]);
+    x.fillStyle = '#fbd3ac'; x.fillRect(a - 2.4 * s, b - 26 * s, 1.8 * s, 4.5 * s); x.fillRect(a - 2.4 * s, b - 15 * s, 1.8 * s, 4.5 * s);
+    if (fl) { x.fillStyle = '#f2c14e33'; x.beginPath(); x.arc(a, b - 47 * s, 17 * s, 0, 7); x.fill(); fill('#d8432b', [[a - 5 * s, b - 40 * s], [a - 5.4 * s, b - 47 * s], [a - 1 * s, b - 58 * s], [a + 2 * s, b - 50 * s], [a + 4.6 * s, b - 53 * s], [a + 5 * s, b - 40 * s]]); fill('#ffe3a8', [[a - 2.5 * s, b - 40 * s], [a, b - 49 * s], [a + 2.8 * s, b - 40 * s]]); }
+  };
+  tower(w * .12, 53 * u, u * .5, '#8c6270', '#75505f', 0); tower(w * .93, 60 * u, u * .42, '#7b5566', '#674557', 0);
+  const bx = w * .33, by = 82 * u; fill('#17211f', [[bx - 13 * u, by], [bx + 14 * u, by], [bx + 9 * u, by + 5 * u], [bx - 9 * u, by + 5 * u]]); fill('#f6e7cb', [[bx, by - 21 * u], [bx + 12 * u, by - 3 * u], [bx, by - 2 * u]]); fill('#d8432b', [[bx - 1 * u, by - 20 * u], [bx - 9 * u, by - 3 * u], [bx - 1 * u, by - 2 * u]]);
+  cliff('#1d4f4b', 97, 31, 2, w * .56, w * 1.22); tower(w * .78, 72 * u, u * 1.12, '#31423f', '#22312f', 1); cliff('#135450', 106, 17, 5, -w * .2, w * .5); cliff('#135450', 108, 20, 8, w * .4, w * 1.3);
+}
+$('heroes').onclick = e => { const b = e.target.closest('button'); if (!b) return; S = newGame(+b.dataset.i); begin(true); };
+$('cont').onclick = () => { S = load(); if (S) begin(false); };
+function begin(fresh) {
+  $('title').hidden = true; $('game').hidden = false; sel = me().seat; if (fresh) { save(); help(); } render(); scrollTo(0, 0);
+}
+function toTitle() { wipe(); $('game').hidden = true; $('title').hidden = false; $('resume').hidden = true; drawTitle(); }
+const help = () => ask('How to play', `<p>Take lands that border your own to raise your income. Spend gold on foot, horse and siege engines. Seize a house's keep and that house is broken.</p>
+<p>Each month you get one great deed: <b>march</b>, <b>raid</b> a keep for gold, or call a <b>tilt</b>. Recruiting, moving your host and building are free of time.</p>
+<p>A keep needs at least one engine to attack. Your host defends the land where it camps, so mind your own keep.</p>
+<p>The Heron, who runs the marsh smugglers, will answer your call three times. Scenes work with keys, mouse or touch, and your captains can settle any of them for you.</p>`, [{ t: 'To war', go: 1 }]);
+
+// ---------- map and panel ----------
+const coast = MAP.map(c => c.path).join('');
+function render() {
+  const H = me(), L = S.lands;
+  $('month').textContent = `${MONTHS[S.turn % 12]}, year ${1 + Math.floor(S.turn / 12)}`; $('gold').textContent = H.gold; $('inc').textContent = '+' + income(S, 0); $('beac').textContent = `${seatsOf(S, 0)} of 6`;
+  const waves = [[90, 90], [880, 80], [70, 560], [900, 600], [500, 350], [455, 330], [250, 640], [700, 40], [330, 50], [930, 330]].map(([x, y]) => `<path d="M${x} ${y}q9-9 18 0t18 0" fill="none" stroke="#ffffff38" stroke-width="3"/>`).join('');
+  const deco = MAP.map((c, i) => { const v = i % 3, x = c.x + (i % 2 ? 34 : -40), y = c.y + 26; return v === 0 ? `<path d="M${x - 20} ${y}l13-22 9 13 8-9 12 18z" fill="#17211f38"/>` : v === 1 ? [0, 11, 22].map(k => `<path d="M${x - 15 + k} ${y}l6-${16 + k % 9} 6 ${16 + k % 9}z" fill="#17211f44"/>`).join('') : `<path d="M${x - 14} ${y}v-9l8-7 8 7v9zM${x + 5} ${y}v-6l6-5 6 5v6z" fill="#17211f44"/>`; }).join('');
+  const marks = L.map((l, i) => {
+    const c = MAP[i], lit = l.owner >= 0, y = c.y - 12;
+    return (l.keep ? `<path d="M${c.x - 17} ${y + 8}v-26h7v6h6v-6h8v6h6v-6h7v26z" fill="#17211f"/>${l.seat && lit ? `<path d="M${c.x - 9} ${y - 18}q-3-12 7-24 1 8 5 9 3-3 3-6 8 12 3 21z" fill="#fff0c9" stroke="#17211f" stroke-width="2"/>` : ''}` : '')
+      + `<text x="${c.x}" y="${c.y + 12}" font-size="17">${l.name}</text>`;
+  }).join('');
+  const hx = MAP[H.loc], ally = `<g transform="translate(${hx.x + 30} ${hx.y - 26})"><path d="M0 22V-26" stroke="#17211f" stroke-width="4"/><path d="M1-26h32l-8 10 8 10H1z" fill="#fff" stroke="#17211f" stroke-width="2"/><text x="14" y="-11" font-size="14">${power(H.host)}</text></g>`;
+  $('map').innerHTML = `<path d="${coast}" fill="none" stroke="#2a8079" stroke-width="44" stroke-linejoin="round"/><path d="${coast}" fill="none" stroke="#8fd0c0" stroke-width="13" stroke-linejoin="round"/>${waves}`
+    + L.map((l, i) => `<path class="land${sel === i ? ' sel' : ''}" data-i="${i}" d="${MAP[i].path}" fill="${colour(l.owner)}" tabindex="0" role="button" aria-label="${l.name}, held by ${l.owner < 0 ? 'nobody' : HOUSES[l.owner].name}"/>`).join('')
+    + (sel === null ? '' : `<path d="${MAP[sel].path}" fill="none" stroke="#fff" stroke-width="6" pointer-events="none"/>`) + `<g>${deco}${marks}${ally}</g>`;
+  panel();
+  $('log').innerHTML = S.log.map(t => `<li>${t}</li>`).join('');
+  $('rolls').innerHTML = HOUSES.map((h, i) => `<span class="${S.houses[i].alive ? '' : 'out'}" style="--c:${h.color}">${h.name} (${h.people}): ${owned(S, i).length}</span>`).join('');
+}
+const btn = (a, t, off, c = '') => `<button data-a="${a}" class="${c}" ${off || busy ? 'disabled' : ''}>${t}</button>`;
+function panel() {
+  const l = S.lands[sel], H = me(), mine = l.owner === 0, near = frontier(S, 0).includes(l), D = defenders(S, l);
+  let t = `<h3>${l.name}</h3><p>${mine ? 'Yours' : l.owner < 0 ? 'Free land, held by its own levy' : `Held by ${lordOf(l.owner)}`}. Pays ${l.inc} gold a month.</p><p>${mine ? `Garrison: ${crew(l.g)}.` : `Your scouts count about ${Math.round(D.m / 5) * 5 || 'a handful of'} foot and ${D.r} horse${l.keep ? ' behind stone walls' : ''}.`}</p><div class="row">`;
+  if (mine) t += (H.loc === sel ? btn('muster', 'Share out troops') : btn('move', 'Camp host here')) + (l.keep ? '' : btn('keep', `Build a keep (${COST.keep})`, H.gold < COST.keep, 'low'));
+  else {
+    t += btn('march', l.keep ? 'Lay siege' : 'March on it', !near || !power(H.host) || l.keep && !H.host.e, 'go');
+    if (l.keep) t += btn('raid', 'Raid for gold', false, 'low');
+  }
+  $('land').innerHTML = t + '</div>' + (!mine && !near ? '<p>It does not border your lands yet.</p>' : !mine && l.keep && !H.host.e ? '<p>You need a siege engine to take a keep.</p>' : '');
+  $('hostbox').innerHTML = `<h3>Your host</h3><p>${crew(H.host)}, camped at ${S.lands[H.loc].name}.${S.spouse ? ` ${S.spouse} rides with you.` : ''}</p>
+  <div class="row">${btn('m', `1 foot (${COST.m})`, H.gold < COST.m, 'low')}${btn('m10', `10 foot (${COST.m * 10})`, H.gold < COST.m * 10, 'low')}${btn('r', `1 horse (${COST.r})`, H.gold < COST.r, 'low')}${btn('e', `1 engine (${COST.e})`, H.gold < COST.e, 'low')}</div>
+  <div class="row">${btn('tilt', `Call a tilt (${COST.tilt})`, H.gold < COST.tilt || rivals().length < 1)}${btn('wait', 'Wait out the month')}</div>`;
+}
+const rivals = () => [1, 2, 3, 4, 5].filter(i => S.houses[i].alive);
+$('map').onclick = e => { const p = e.target.closest('.land'); if (p) { sel = +p.dataset.i; render(); } };
+$('map').onkeydown = e => { const p = e.target.closest('.land'); if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sel = +p.dataset.i; render(); document.querySelector(`.land[data-i="${sel}"]`).focus(); } };
+document.querySelector('aside').onclick = async e => {
+  const b = e.target.closest('button[data-a]'); if (!b || busy) return;
+  const a = b.dataset.a; busy = true;
+  try { await act[a](); } finally { busy = false; }
+  if (!$('game').hidden) { save(); render(); document.querySelector(`button[data-a="${a}"]`)?.focus(); }
+};
+$('help').onclick = () => { if (!busy) help(); };
+$('snd').onclick = () => { setSound(!soundOn); $('snd').textContent = soundOn ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', soundOn); };
+
+// ---------- deeds ----------
+const buy = (k, n = 1) => () => { const H = me(); if (H.gold >= COST[k] * n) { H.gold -= COST[k] * n; H.host[k] += n; } };
+// Offers the Heron's help; resolves null (called off), false or true.
+async function favour(title, body, effect) {
+  const r = await ask(title, body, [{ t: 'Go ahead', v: 'go', go: 1 }, { t: `Call on the Heron: ${effect} (${S.favours} left)`, v: 'heron', off: !S.favours }, { t: 'Think again', v: null }]);
+  if (r === 'heron') { S.favours--; say(S, 'The Heron comes out of the marsh mist to help you.'); }
+  return r && r === 'heron';
+}
+const act = {
+  m: buy('m'), m10: buy('m', 10), r: buy('r'), e: buy('e'),
+  move() { me().loc = sel; },
+  keep() { const H = me(), l = S.lands[sel]; if (H.gold < COST.keep || l.keep) return; H.gold -= COST.keep; l.keep = true; say(S, `Masons raise a keep at ${l.name}.`); },
+  async muster() {
+    const H = me(), l = S.lands[sel], all = { m: l.g.m + H.host.m, r: l.g.r + H.host.r, e: l.g.e + H.host.e }, nm = { m: 'Foot', r: 'Horse', e: 'Engines' };
+    const p = ask('Share out troops', `<p>Slide to choose how many march with your host. The rest hold ${l.name}.</p>` + Object.keys(all).map(k => `<label for="mu-${k}"><span>${nm[k]}: <b id="mo-${k}">${H.host[k]}</b> of ${all[k]}</span><input type="range" id="mu-${k}" min="0" max="${all[k]}" value="${H.host[k]}"></label>`).join(''), [{ t: 'Done', go: 1, v: () => Object.keys(all).map(k => +$('mu-' + k).value) }]);
+    Object.keys(all).forEach(k => $('mu-' + k).oninput = e => $('mo-' + k).textContent = e.target.value);
+    (await p).forEach((n, i) => { const k = 'mre'[i]; H.host[k] = n; l.g[k] = all[k] - n; });
+  },
+  async march() {
+    const H = me(), l = S.lands[sel], old = l.owner, D = defenders(S, l);
+    const help = await favour(l.keep ? `Lay siege to ${l.name}?` : `March on ${l.name}?`, `<p>You bring ${crew(H.host)}.</p><p>You face about ${crew(D)}.</p>`, 'a band of reavers joins the fight');
+    if (help === null) return;
+    const extra = help ? 12 + Math.floor(H.host.m * .25) : 0; H.host.m += extra;
+    let bonus = 1;
+    if (l.keep) { const r = await siege(D, H.host.e, colour(old), l.name); bonus = wallBonus(r.blocks) - r.sap; }
+    const foe = S.houses[old];
+    const res = power(D) ? await battle(H.host, D, { title: `The fight for ${l.name}`, ma: might(H.command), md: might(foe ? foe.command : 1) * bonus, colA: colour(0), colD: colour(old), wall: l.keep }) : 'win';
+    H.host.m = Math.max(0, H.host.m - extra);
+    if (res === 'win') {
+      if (foe && foe.loc === l.id) foe.host = host();
+      const gold = foe ? foe.gold : 0, fell = conquer(S, l, 0), k = Math.floor(H.host.m / 5); l.g.m = k; H.host.m -= k; H.loc = l.id; say(S, `You take ${l.name} and leave ${k} foot to hold it.`);
+      if (fell > 0) { say(S, `House ${HOUSES[fell].name} is broken and its beacon burns in your colours.`); await tell(`${HOUSES[fell].name} is broken`, `You light the beacon at ${l.name} in your own colours and carry off ${gold} gold. What lands the house still held are free again.`); }
+      if (won(S)) return victory();
+    } else {
+      settleDefenders(S, l, D); if (res === 'lose') hurt(H.host, power(H.host) * .3);
+      say(S, res === 'flee' ? `You draw off from ${l.name}.` : `You are beaten at ${l.name}.`);
+    }
+    await month();
+  },
+  async raid() {
+    const l = S.lands[sel], F = S.houses[l.owner];
+    const help = await favour(`Raid ${l.name}?`, `<p>Slip over the wall by night and carry off what you can. If you are caught, you pay a ransom.</p>`, 'one guard fewer'); if (help === null) return;
+    const ok = await raid(help ? 1 : 2, { blade: S.blade, hero: S.hero }, colour(l.owner), `By night into ${l.name}`);
+    if (ok) { const n = Math.min(F.gold, Math.max(5, Math.ceil(F.gold * .6))); F.gold -= n; me().gold += n; say(S, `You carry ${n} gold out of ${l.name}.`); await tell('Over the wall', n ? `You are gone before the bell stops ringing, with ${n} gold in the sack.` : 'You reach the strongroom and find it empty.'); }
+    else await ransom(l.owner);
+    await month();
+  },
+  async tilt() {
+    const foes = rivals(), f = await ask('Whom will you ride against?', '<p>Both lords bring their best horse and three lances.</p>', [...foes.map(i => ({ t: `${HOUSES[i].lord}, lance ${HOUSES[i].skill} of 5`, v: i })), { t: 'Call it off', v: null }]);
+    if (f === null) return; me().gold -= COST.tilt; await joust(f); await month();
+  },
+  async wait() { say(S, 'You keep to your hall this month.'); await month(); },
+};
+async function ransom(o) {
+  const H = me(), n = Math.ceil(H.gold * .4); H.gold -= n; S.houses[o].gold += n; say(S, `You are taken, and ransomed for ${n} gold.`);
+  await tell('Taken', `${HOUSES[o].lord} keeps you in a cold room until ${n} gold arrives.`);
+}
+async function joust(f) {
+  const theirs = owned(S, f).filter(l => !l.keep), ours = owned(S, 0).filter(l => !l.keep);
+  const land = await ask('What is the wager?', '<p>Ride for renown and your captains will follow you more gladly. Or stake a land against one of theirs.</p>', [{ t: 'Ride for renown', v: false, go: 1 }, { t: theirs.length && ours.length ? 'Stake a land' : 'Stake a land (you each need one without a keep)', v: true, off: !theirs.length || !ours.length }]);
+  const r = await tilt(S.lance, { ...HOUSES[f] }, `The tilt against ${HOUSES[f].lord}`), H = me();
+  const pass = (from, to, o) => { const l = pick(from); conquer(S, l, o); l.g.m = 4; say(S, `${l.name} passes to ${HOUSES[to].name} on the wager.`); return l.name; };
+  if (r === 'win') {
+    if (land) await tell('The field is yours', `The marshal hands you the deed to ${pass(theirs, 0, 0)}.`);
+    else { const up = H.command < 7; H.command = Math.min(7, H.command + .5); H.gold += 8; await tell('The field is yours', `The crowd roars your name. You take 8 gold in prizes${up ? ' and your command grows' : ''}.`); }
+    say(S, `You win the tilt against ${HOUSES[f].lord}.`);
+  } else if (r === 'foul') {
+    H.command = Math.max(1, H.command - 1); const lost = ours.length ? pass(ours, f, f) : null; say(S, 'You struck a horse in the lists. Your name suffers.');
+    await tell('Disgrace', `You struck the horse. Your command falls${lost ? `, and the marshals award ${lost} to ${HOUSES[f].lord}` : ''}.`);
+  } else if (r === 'lose') { const lost = land ? pass(ours, f, f) : null; say(S, `${HOUSES[f].lord} beats you in the lists.`); await tell('Beaten', lost ? `You hand over ${lost}, as wagered.` : 'You walk back to your tent with a bruised rib and nothing worse.'); }
+  else await tell('Honours even', 'Three lances each and nothing between you. No wager is paid.');
+}
+
+// ---------- the month turns ----------
+async function defend(h, l, A, D, bonus) {
+  say(S, `${HOUSES[h].name} marches on ${l.name}.`);
+  const help = await ask(`${l.name} is attacked`, `<p>${HOUSES[h].lord} comes with about ${crew(A)}. You hold it with ${crew(D)}${l.keep ? ', behind what is left of the wall' : ''}.</p>`, [{ t: 'Stand and fight', v: false, go: 1 }, { t: `Call on the Heron: reavers join you (${S.favours} left)`, v: true, off: !S.favours }]);
+  const extra = help ? 12 + Math.floor(D.m * .25) : 0; if (help) S.favours--; D.m += extra;
+  const r = await battle(D, A, { title: `Hold ${l.name}`, ma: might(me().command) * bonus, md: might(S.houses[h].command), colA: colour(0), colD: colour(h) });
+  D.m = Math.max(0, D.m - extra);
+  return r === 'win' ? 'lose' : 'win';
+}
+async function month() {
+  for (const i of rivals()) {
+    await rivalTurn(S, i, { defend });
+    if (!me().alive) return ruin();
+  }
+  await event(); if (!me().alive) return ruin();
+  levies(S); S.turn++; const n = income(S, 0); me().gold += n; say(S, `${MONTHS[S.turn % 12]}: ${n} gold comes in from your lands.`);
+}
+async function event() {
+  const H = me(), r = Math.random(), hill = rivals().filter(i => HOUSES[i].people === 'Hill'), my = owned(S, 0);
+  if (!S.spouse && S.turn >= 2 && hill.length && r < .14) return rescue(pick(hill));
+  if (r > .9) { const n = ri(5, 12); H.gold += n; say(S, `A fat harvest brings ${n} gold more.`); }
+  else if (r > .82) {
+    const l = pick(my), k = Math.min(l.g.m, ri(2, 6)), n = Math.min(H.gold, ri(3, 9)); l.g.m -= k; H.gold -= n;
+    say(S, `Sea-raiders burn ${l.name}: ${k} of its garrison dead and ${n} gold gone.`);
+  } else if (r > .74 && rivals().length) {
+    const f = pick(rivals()); if (await ask('A herald at the gate', `<p>${HOUSES[f].lord} calls a tilt and dares you to ride.</p>`, [{ t: 'Accept', v: true, go: 1 }, { t: 'Decline', v: false }])) await joust(f);
+  } else if (r > .67 && S.turn > 3 && rivals().length) {
+    const f = pick(rivals()), n = Math.ceil(H.gold * .25); if (n) { H.gold -= n; S.houses[f].gold += n; say(S, `Thieves from ${HOUSES[f].name} lift ${n} gold from your strongroom.`); }
+  }
+}
+async function rescue(v) {
+  const [name, o] = pick(HEIRS), lord = HOUSES[v].lord, H = me();
+  if (!await ask('A cry for help', `<p>${lord} has seized ${name} on the coast road and holds them in ${HOUSES[v].name} Keep. Shore folk are asking who will go.</p>`, [{ t: 'Ride tonight', v: true, go: 1 }, { t: 'Leave it to others', v: false }])) { say(S, `${name} is ransomed by other hands.`); return; }
+  const help = await favour('Three guards stand in the way', '<p>It is too late to turn back with honour, but not too late to ask for help.</p>', 'one guard fewer'); if (help === null) return;
+  if (!await raid(help ? 2 : 3, { blade: S.blade, hero: S.hero }, colour(v), `The rescue of ${name}`)) return ransom(v);
+  say(S, `You bring ${name} safe out of ${HOUSES[v].name} Keep.`);
+  const wed = await ask(`${name} is free`, `<p>You ride until dawn. On the last hill ${name} asks what you mean to do next, and whether you mean to do it alone.</p>`, [{ t: `Wed ${name}: a dowry of 30 foot and 3 horse, and your command grows`, v: true, go: 1 }, { t: 'Part as friends: 40 gold in thanks', v: false }]);
+  if (wed) { S.spouse = name; H.command = Math.min(7, H.command + 1); H.host.m += 30; H.host.r += 3; say(S, `You and ${name} are wed.`); } else H.gold += 40;
+}
+async function victory() {
+  sfx.win(); const y = S.turn;
+  await ask('Six beacons burn', `<p>From headland to headland the fires answer one another, all in your colours. Skerrane has a new High Steward: ${HEROES[S.hero].name}${S.spouse ? `, with ${S.spouse} at the same table` : ''}.</p><p>It took you ${y} months. ${y < 24 ? 'The singers will call it a storm.' : y < 48 ? 'The singers will call it a hard, fair war.' : 'The singers will need a long winter to tell it.'}</p>`, [{ t: 'Begin again', go: 1 }]); toTitle();
+}
+async function ruin() {
+  sfx.lose(); await ask('Your beacon goes out', `<p>Your last keep is lost, and the isle will be ruled by someone else. You lasted ${S.turn} months.</p>`, [{ t: 'Begin again', go: 1 }]); toTitle();
+}
+
+$('resume').hidden = !load();
+drawTitle(); addEventListener('resize', () => { if (!$('title').hidden) drawTitle(); });
+// A republish reloads open pages: carry the war across.
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ S: $('game').hidden ? null : S }));
+hot?.ready?.(d => { if (d?.S) { S = d.S; begin(false); } });
+window.game = { get S() { return S; }, set S(v) { S = v; }, render, act, event, rescue, pick: i => { sel = i; render(); } }; // for play-testing from the console
+}
+</script>
+</body>
+</html>
