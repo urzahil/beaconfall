@@ -45,3 +45,12 @@ Open `index.html` in a browser. There is nothing to install or build. Fonts come
 - `rules.js`: map, economy, combat maths and rival lords (no DOM)
 - `scenes.js`: battle, siege, raid and tilt scenes, art and sound
 - `rules.test.js`: rules check, run with `node rules.test.js`
+
+## Release
+
+Push a version tag and GitHub Actions tests the game, then deploys it to GitHub Pages:
+
+```
+git tag 1.1
+git push origin 1.1
+```
