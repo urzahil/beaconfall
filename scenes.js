@@ -193,13 +193,14 @@ function siege(D, engines, col, name) {
   let blocks = 6, sap = 0, shots = 6 + engines * 2, ang = 50, ammo = 0, pow = 0, up = 1, ball = null, t = 0, swing = 0, msg = 'Hold to wind the arm, let go to loose.', puff = null, wait = 0;
   const A = [['Boulder', '#4a5552'], ['Firepot', '#d8432b'], ['Wasp jar', '#f2c14e']], gy = 400, wx = 610;
   const done = () => ({ blocks, sap });
-  return scene(`Siege of ${name}`, 'Boulders chip the wall. Firepots and wasp jars must clear it and land in the yard: fire kills defenders, wasps break their nerve.',
-    [[' ', 'Hold to wind'], ['ArrowUp', 'Aim higher'], ['ArrowDown', 'Aim lower'], ['a', 'Change shot'], ['Enter', 'Assault now']], (dt, end) => {
+  return scene(`Siege of ${name}`, 'Every course of stone left standing helps the defenders in the fight that follows. Aim boulders at the wall, and lob firepots and wasp jars over it.',
+    [[' ', 'Hold to wind'], ['ArrowUp', 'Aim higher'], ['ArrowDown', 'Aim lower'], ['1', 'Boulder<small>Wall: one course down</small>'], ['2', 'Firepot<small>Yard: kills an eighth</small>'], ['3', 'Wasp jar<small>Yard: saps their nerve</small>'], ['Enter', 'Assault now']], (dt, end) => {
       t += dt; wait -= dt;
       if (hit.has('q')) { while (shots-- > 0) Math.random() < .5 ? blocks = Math.max(1, blocks - 1) : hurt(D, power(D) * .05); return end(done()); }
       if (hit.has('Enter') || (!ball && wait < 0 && (shots <= 0 || blocks <= 1))) return end(done());
       if (held.has('ArrowUp')) ang = Math.min(70, ang + 25 * dt); if (held.has('ArrowDown')) ang = Math.max(30, ang - 25 * dt);
-      if (hit.has('a')) ammo = (ammo + 1) % 3;
+      if (!ball) ['1', '2', '3'].forEach((k, i) => { if (hit.has(k)) ammo = i; }); // a shot in the air keeps its kind
+      ['1', '2', '3'].forEach((k, i) => $('pads').querySelector(`[data-k="${k}"]`).setAttribute('aria-pressed', i === ammo));
       if (!ball && shots > 0) {
         if (held.has(' ')) { pow += up * dt * .75; if (pow > 1) { pow = 1; up = -1; } if (pow < 0) { pow = 0; up = 1; } }
         if (freed.has(' ') && pow > .03) {

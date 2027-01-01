@@ -64,7 +64,7 @@ aside h3{font-size:28px;margin-bottom:4px}aside .row{margin-top:10px}
 #scene h2{font-size:30px}#shint{font-size:16px}
 #cv{display:block;height:auto;aspect-ratio:2;outline:none;border-radius:4px;touch-action:none}
 #scap{min-height:3em;font-weight:700;font-size:17px}
-#pads button{user-select:none;-webkit-user-select:none;touch-action:none}#pads small{display:block;font-weight:400;font-size:14px}#pads button:last-child{background:#33413e;color:var(--bone);margin-left:auto}
+#pads button{user-select:none;-webkit-user-select:none;touch-action:none}#pads button[aria-pressed=true]{background:var(--gold)}#pads small{display:block;font-weight:400;font-size:14px}#pads button:last-child{background:#33413e;color:var(--bone);margin-left:auto}
 dialog{width:min(560px,calc(100vw - 32px));border:0;border-radius:8px;padding:22px;background:var(--bone);color:var(--ink);box-shadow:0 18px 0 #0004}
 dialog::backdrop{background:#0b1f1ecc}
 dialog h2{font-size:34px;margin-bottom:8px}dialog p{margin-bottom:10px}
@@ -88,7 +88,7 @@ input[type=range]{width:100%;accent-color:#b6472f;height:32px}
 </main>
 
 <div id="game" hidden>
-  <header><h2 id="month"></h2><span>Gold <b id="gold"></b></span><span>Income <b id="inc"></b></span><span>Beacons <b id="beac"></b></span><button class="low" id="snd" aria-pressed="false">Sound off</button><button class="low" id="help">How to play</button></header>
+  <header><h2 id="month"></h2><span>Gold <b id="gold"></b></span><span>Income <b id="inc"></b></span><span>Beacons <b id="beac"></b></span><button class="low" id="snd" aria-pressed="false">Sound off</button><button class="low" id="help">How to play</button><button class="low" id="quit">Quit</button></header>
   <div id="play">
     <svg id="map" viewBox="40 15 920 655" role="group" aria-label="Map of Skerrane"></svg>
     <aside>
@@ -160,20 +160,30 @@ function drawTitle() {
   const bx = w * .33, by = 82 * u; fill('#17211f', [[bx - 13 * u, by], [bx + 14 * u, by], [bx + 9 * u, by + 5 * u], [bx - 9 * u, by + 5 * u]]); fill('#f6e7cb', [[bx, by - 21 * u], [bx + 12 * u, by - 3 * u], [bx, by - 2 * u]]); fill('#d8432b', [[bx - 1 * u, by - 20 * u], [bx - 9 * u, by - 3 * u], [bx - 1 * u, by - 2 * u]]);
   cliff('#1d4f4b', 97, 31, 2, w * .56, w * 1.22); tower(w * .78, 72 * u, u * 1.12, '#31423f', '#22312f', 1); cliff('#135450', 106, 17, 5, -w * .2, w * .5); cliff('#135450', 108, 20, 8, w * .4, w * 1.3);
 }
-$('heroes').onclick = e => { const b = e.target.closest('button'); if (!b) return; S = newGame(+b.dataset.i, chosen('level'), chosen('size')); begin(true); };
-$('cont').onclick = () => { S = load(); if (S) begin(false); };
+$('heroes').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (!$('resume').hidden && !await ask('Start a new war?', '<p>Your saved war will be lost.</p>', [{ t: 'Keep my saved war', v: false, go: 1 }, { t: 'Start a new one', v: true }])) return;
+  S = newGame(+b.dataset.i, chosen('level'), chosen('size')); begin(true);
+};
+$('cont').onclick = () => { S = load() || S; if (S) begin(false); };
 function begin(fresh) {
   S.level ??= 'normal'; S.size ??= 'medium'; // wars saved before these choices existed
   useMap(S.size); coast = MAP.map(c => c.path).join('');
   $('title').hidden = true; $('game').hidden = false; sel = me().seat; if (fresh) { save(); help(); } render(); scrollTo(0, 0);
 }
-function toTitle() { wipe(); $('game').hidden = true; $('title').hidden = false; $('resume').hidden = true; drawTitle(); }
+function toTitle(keep) {
+  if (!keep) { wipe(); S = null; }
+  if (soundOn) $('snd').click();
+  $('game').hidden = true; $('title').hidden = false; $('resume').hidden = !keep; drawTitle(); scrollTo(0, 0);
+}
 const help = () => ask('How to play', `<p>Take lands that border your own to raise your income. Spend gold on foot, horse and siege engines. Seize a house's keep and that house is broken.</p>
 <p>Each month you get one great deed: <b>march</b>, <b>raid</b> a keep for gold, or call a <b>tilt</b>. Recruiting, moving your host and building are free of time.</p>
 <p>A keep needs at least one engine to attack. Your host defends the land where it camps, so mind your own keep.</p>
 <h3>Tactics in battle</h3><p>Each round both sides pick a tactic. Win the match-up and you deal half as much damage again while they deal two fifths less. The same tactic on both sides is an even fight.</p>
 <table><tr><th>Tactic</th><th>Beats</th><th>Loses to</th></tr><tr><td>Charge</td><td>Turn the flank, engines</td><td>Hold the line</td></tr><tr><td>Hold the line</td><td>Charge</td><td>Turn the flank</td></tr><tr><td>Turn the flank</td><td>Hold the line</td><td>Charge</td></tr><tr><td>Loose engines</td><td>None</td><td>Charge</td></tr></table>
 <p>Loosing engines softens your troops' own blows but adds damage for every engine, so it suits a small host with several. One horse fights like five foot. Scouts call the enemy's plan right about four times in five.</p>
+<h3>Shots in a siege</h3><p>Each keep's wall has six courses, and each one left standing makes the defenders fight 12% harder. You get six shots, plus two for every engine.</p>
+<table><tr><th>Shot</th><th>Aim for</th><th>What it does</th></tr><tr><td>Boulder</td><td>The wall</td><td>Knocks down one course. In the yard it only kills a few.</td></tr><tr><td>Firepot</td><td>The yard</td><td>Kills about an eighth of the defenders. Wasted on the wall.</td></tr><tr><td>Wasp jar</td><td>The yard</td><td>Takes 8 points off the defenders' fighting strength, up to 40. Wasted on the wall.</td></tr></table>
 <p>The Heron, who runs the marsh smugglers, will answer your call three times. Scenes work with keys, mouse or touch, and your captains can settle any of them for you.</p>`, [{ t: 'To war', go: 1 }]);
 
 // ---------- map and panel ----------
@@ -221,6 +231,11 @@ document.querySelector('aside').onclick = async e => {
   if (!$('game').hidden) { save(); render(); document.querySelector(`button[data-a="${a}"]`)?.focus(); }
 };
 $('help').onclick = () => { if (!busy) help(); };
+$('quit').onclick = async () => {
+  if (busy) return;
+  const r = await ask('Quit this war?', '<p>Your war is saved at every step, so you can pick it up again from the title screen.</p>', [{ t: 'Keep playing', v: null, go: 1 }, { t: 'Save and quit', v: 'save' }, { t: 'Abandon this war for good', v: 'drop' }]);
+  if (r === 'save') { save(); toTitle(true); } else if (r === 'drop') toTitle();
+};
 $('snd').onclick = () => { setSound(!soundOn); $('snd').textContent = soundOn ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', soundOn); };
 
 // ---------- deeds ----------

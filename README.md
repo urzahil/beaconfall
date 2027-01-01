@@ -22,6 +22,14 @@ Open `index.html` in a browser. There is nothing to install or build. Fonts come
 | Turn the flank | Hold the line | Charge |
 | Loose engines | None | Charge |
 
+## Siege shots
+
+| Shot | Aim for | Effect |
+|---|---|---|
+| Boulder | The wall | Knocks down one of six courses; each standing course gives defenders 12% |
+| Firepot | The yard | Kills about an eighth of the defenders |
+| Wasp jar | The yard | Takes 8 points off the defenders' strength bonus, up to 40 |
+
 ## Skills
 
 | Skill | Used in | Effect |
